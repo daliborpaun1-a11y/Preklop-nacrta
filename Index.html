@@ -1,14 +1,61 @@
 <!DOCTYPE html>
-<html>
-  
+<html lang="hr">
 <head>
-  
-<title>/Preklopnacrta
-
-</title>head>
-  <body></body>
-  <h1></h1>preklopnacrta</head>h1>
-</html>body>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preklop nacrta</title>
+<style>
+body{font-family:Arial,sans-serif;text-align:center;background:#eef2f5;margin:12px}
+svg{background:white;width:100%;border:1px solid gray}
+label{display:inline-block;margin:8px}
+</style>
+</head>
+<body>
+<h1>Preklop nacrta</h1>
+<p>Građevina, struja i voda</p>
+<label><input type="checkbox" id="grad" checked>Građevinski nacrt</label>
+<label><input type="checkbox" id="struja" checked>Struja</label>
+<label><input type="checkbox" id="voda" checked>Voda</label>
+<p>Prozirnost instalacija</p>
+<input type="range" id="prozirnost" min="10" max="100" value="80">
+<svg viewBox="0 0 400 300">
+<g id="zidovi" fill="none" stroke="black" stroke-width="5">
+<rect x="30" y="30" width="340" height="240"/>
+<path d="M200 30 V270 M30 150 H200"/>
+</g>
+<g id="elektrika" fill="none" stroke="red" stroke-width="5">
+<path d="M60 90 H330 V220"/>
+<circle cx="60" cy="90" r="8" fill="red"/>
+<circle cx="330" cy="220" r="8" fill="red"/>
+</g>
+<g id="vodovod" fill="none" stroke="blue" stroke-width="6">
+<path d="M80 220 H300 V60"/>
+</g>
+<g id="upozorenja">
+<circle cx="200" cy="90" r="15" fill="yellow" stroke="orange"/>
+<text x="195" y="96" font-size="18">!</text>
+<circle cx="300" cy="220" r="15" fill="yellow" stroke="orange"/>
+<text x="295" y="226" font-size="18">!</text>
+</g>
+</svg>
+<p>Žuto označava probna mjesta za provjeru.</p>
+<script>
+const grad=document.getElementById("grad");
+const struja=document.getElementById("struja");
+const voda=document.getElementById("voda");
+const prozirnost=document.getElementById("prozirnost");
+function prikazi(){
+document.getElementById("zidovi").style.display=grad.checked?"":"none";
+document.getElementById("elektrika").style.display=struja.checked?"":"none";
+document.getElementById("vodovod").style.display=voda.checked?"":"none";
+document.getElementById("elektrika").style.opacity=prozirnost.value/100;
+document.getElementById("vodovod").style.opacity=prozirnost.value/100;
+document.getElementById("upozorenja").style.display=struja.checked&&voda.checked?"":"none";
+}
+[grad,struja,voda,prozirnost].forEach(e=>e.addEventListener("input",prikazi));
+prikazi();
+</script>
+</body>
 </html>
   
   
