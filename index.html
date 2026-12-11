@@ -1,7 +1,4 @@
 
-
-  
-
 <!DOCTYPE html>
 <html lang="hr">
 <head>
@@ -52,15 +49,12 @@ button {
   height: 100%;
 }
 .sloj img, .sloj svg {
+  display: block;
   width: 100%;
   height: 100%;
-  display: block;
 }
 .sloj img { object-fit: fill; }
-#sloj2 {
-  touch-action: none;
-  cursor: grab;
-}
+#sloj2 { cursor: grab; }
 small { color: #666; }
 </style>
 </head>
@@ -107,8 +101,15 @@ Prozirnost instalacija:
 min="0" max="100" value="60">
 </label>
 
+<label>
+Veličina instalacijskog nacrta:
+<span id="velicinaTekst">100%</span>
+<input type="range" id="velicina"
+min="50" max="200" value="100" step="1">
+</label>
+
 <button id="resetPolozaj">
-Vrati položaj
+Vrati položaj i veličinu
 </button>
 
 <button id="reset">
@@ -120,8 +121,8 @@ Vrati probne nacrte
 <h3>Preklopljeni nacrti</h3>
 
 <p><small>
-Povuci prstom po slici da pomakneš
-instalacijski nacrt preko građevinskog.
+Prstom pomiči instalacijski nacrt.
+Klizačem mijenjaj njegovu veličinu.
 </small></p>
 
 <div id="prikaz">
@@ -165,16 +166,17 @@ fill="none"/>
 <h3>Upute</h3>
 <p>
 Prvi nacrt ostaje na mjestu.
-Drugi nacrt možeš pomicati prstom.
+Drugi nacrt možeš pomicati prstom,
+povećavati i smanjivati.
 </p>
 <p>
-Klizačem podešavaš prozirnost,
-a gumbom "Vrati položaj"
-vraćaš poravnanje na početak.
+Gumb "Vrati položaj i veličinu"
+vraća drugi nacrt na početno mjesto
+i veličinu od 100%.
 </p>
 <p><small>
-Za precizan preklop nacrti moraju
-biti istog mjerila i orijentacije.
+Za precizno poravnanje oba nacrta
+moraju prikazivati isto područje.
 Ova verzija još ne otkriva
 automatski sudare instalacija.
 </small></p>
@@ -189,6 +191,7 @@ const dat2 = document.getElementById("dat2");
 const vid1 = document.getElementById("vid1");
 const vid2 = document.getElementById("vid2");
 const opacity = document.getElementById("opacity");
+const velicina = document.getElementById("velicina");
 
 const original1 = sloj1.innerHTML;
 const original2 = sloj2.innerHTML;
@@ -199,6 +202,7 @@ let url2 = null;
 let pomakX = 0;
 let pomakY = 0;
 let povlacenje = false;
+let aktivniPrst = null;
 let pocX = 0;
 let pocY = 0;
 let startX = 0;
@@ -214,25 +218,37 @@ function osvjezi() {
   sloj2.style.opacity =
     opacity.value / 100;
 
+  const faktor = Number(velicina.value) / 100;
+
   sloj2.style.transform =
     "translate(" + pomakX + "px," +
-    pomakY + "px)";
+    pomakY + "px) scale(" + faktor + ")";
 
   document.getElementById("postotak")
     .textContent = opacity.value + "%";
+
+  document.getElementById("velicinaTekst")
+    .textContent = velicina.value + "%";
 }
 
 function vratiPolozaj() {
   pomakX = 0;
   pomakY = 0;
+  velicina.value = 100;
   osvjezi();
 }
 
 function ucitaj(file, broj) {
   if (!file) return;
 
-  if (!file.type.startsWith("image/")) {
-    alert("Odaberi sliku nacrta.");
+  const dozvoljeno = [
+    "image/png",
+    "image/jpeg",
+    "image/webp"
+  ];
+
+  if (!dozvoljeno.includes(file.type)) {
+    alert("Odaberi JPG, PNG ili WebP sliku.");
     return;
   }
 
@@ -267,9 +283,10 @@ dat2.addEventListener("change", () => {
 });
 
 prikaz.addEventListener("pointerdown", e => {
-  if (!vid2.checked) return;
+  if (!vid2.checked || povlacenje) return;
 
   povlacenje = true;
+  aktivniPrst = e.pointerId;
   pocX = e.clientX;
   pocY = e.clientY;
   startX = pomakX;
@@ -279,7 +296,8 @@ prikaz.addEventListener("pointerdown", e => {
 });
 
 prikaz.addEventListener("pointermove", e => {
-  if (!povlacenje) return;
+  if (!povlacenje ||
+      e.pointerId !== aktivniPrst) return;
 
   pomakX = startX + e.clientX - pocX;
   pomakY = startY + e.clientY - pocY;
@@ -287,8 +305,10 @@ prikaz.addEventListener("pointermove", e => {
   osvjezi();
 });
 
-function zavrsiPovlacenje() {
+function zavrsiPovlacenje(e) {
+  if (e.pointerId !== aktivniPrst) return;
   povlacenje = false;
+  aktivniPrst = null;
 }
 
 prikaz.addEventListener(
@@ -301,6 +321,7 @@ prikaz.addEventListener(
 vid1.addEventListener("change", osvjezi);
 vid2.addEventListener("change", osvjezi);
 opacity.addEventListener("input", osvjezi);
+velicina.addEventListener("input", osvjezi);
 
 document.getElementById("resetPolozaj")
 .addEventListener("click", vratiPolozaj);
