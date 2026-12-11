@@ -6,200 +6,243 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Preklop nacrta</title>
 <style>
+* { box-sizing: border-box; }
 body {
   font-family: Arial, sans-serif;
-  background: #eef2f5;
-  color: #202938;
-  margin: 15px;
+  background: #edf2f7;
+  color: #263445;
+  margin: 12px;
 }
 h1 { text-align: center; }
 .panel {
   background: white;
-  padding: 14px;
-  border-radius: 12px;
-  margin-bottom: 12px;
-}
-label {
-  display: block;
+  padding: 15px;
   margin: 12px 0;
+  border-radius: 12px;
 }
-input[type=range] { width: 100%; }
-svg {
-  display: block;
+label { display: block; margin: 12px 0; }
+input[type="file"], input[type="range"] {
   width: 100%;
-  background: white;
-  border: 1px solid #ccc;
-  border-radius: 8px;
 }
-.small { font-size: 13px; color: #555; }
+button {
+  padding: 12px;
+  border: 0;
+  border-radius: 8px;
+  background: #1769aa;
+  color: white;
+}
+#prikaz {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: white;
+  border: 1px solid #aaa;
+  overflow: hidden;
+}
+.sloj {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.sloj img, .sloj svg {
+  width: 100%;
+  height: 100%;
+}
+.sloj img { object-fit: fill; }
+small { color: #666; }
 </style>
 </head>
 <body>
 
 <h1>Preklop nacrta</h1>
 <p style="text-align:center">
-Probni projekt kuće
+Učitavanje i preklapanje nacrta
 </p>
 
 <div class="panel">
-  <strong>Odaberi nacrte</strong>
+<h3>Učitaj nacrte s mobitela</h3>
 
-  <label>
-    <input type="checkbox" id="grad" checked>
-    Građevinski nacrt
-  </label>
+<label>
+1. Građevinski nacrt
+<input type="file" id="dat1"
+accept="image/png,image/jpeg,image/webp">
+</label>
 
-  <label>
-    <input type="checkbox" id="inst" checked>
-    Instalacijski nacrt
-  </label>
-
-  <label>
-    <input type="checkbox" id="oznake" checked>
-    Označi križanja
-  </label>
-
-  <label>
-    Prozirnost instalacija:
-    <span id="postotak">75%</span>
-    <input type="range" id="prozirnost"
-      min="0" max="100" value="75">
-  </label>
+<label>
+2. Instalacijski nacrt
+<input type="file" id="dat2"
+accept="image/png,image/jpeg,image/webp">
+</label>
 </div>
 
 <div class="panel">
-<svg viewBox="0 0 400 320"
-  xmlns="http://www.w3.org/2000/svg">
+<h3>Upravljanje nacrtima</h3>
 
-<!-- NACRT 1: GRAĐEVINA -->
-<g id="gradjevina"
-  fill="none"
-  stroke="#303030"
-  stroke-width="5">
+<label>
+<input type="checkbox" id="vid1" checked>
+Prikaži građevinski nacrt
+</label>
 
-  <rect x="25" y="25"
-    width="350" height="270"/>
+<label>
+<input type="checkbox" id="vid2" checked>
+Prikaži instalacijski nacrt
+</label>
 
-  <path d="M190 25 V155"/>
-  <path d="M25 155 H190"/>
-  <path d="M190 185 V295"/>
-  <path d="M190 155 H375"/>
+<label>
+Prozirnost instalacija:
+<span id="postotak">60%</span>
+<input type="range" id="opacity"
+min="0" max="100" value="60">
+</label>
 
-  <path d="M190 155 V185"
-    stroke="white"
-    stroke-width="8"/>
+<button id="reset">
+Vrati probne nacrte
+</button>
+</div>
 
+<div class="panel">
+<h3>Preklopljeni nacrti</h3>
+
+<div id="prikaz">
+
+<div class="sloj" id="sloj1">
+<svg viewBox="0 0 400 300">
+<g fill="none" stroke="#222"
+stroke-width="5">
+<rect x="25" y="25"
+width="350" height="250"/>
+<path d="M190 25 V135"/>
+<path d="M25 135 H190"/>
+<path d="M190 165 V275"/>
+<path d="M190 135 H375"/>
 </g>
-
-<g id="nazivi" font-size="15"
-  fill="#555" text-anchor="middle">
-  <text x="105" y="90">SOBA</text>
-  <text x="280" y="90">KUHINJA</text>
-  <text x="105" y="235">KUPAONICA</text>
-  <text x="280" y="235">HODNIK</text>
+<g font-size="15" fill="#555"
+text-anchor="middle">
+<text x="100" y="80">SOBA</text>
+<text x="280" y="80">KUHINJA</text>
+<text x="100" y="210">KUPAONICA</text>
+<text x="280" y="210">HODNIK</text>
 </g>
-
-<!-- NACRT 2: INSTALACIJE -->
-<g id="instalacije">
-
-  <!-- VODA -->
-  <g fill="none"
-    stroke="#1682df"
-    stroke-width="7"
-    stroke-linecap="round">
-    <path d="M50 265 H145 V110 H340"/>
-  </g>
-
-  <!-- STRUJA -->
-  <g fill="none"
-    stroke="#e44848"
-    stroke-width="6"
-    stroke-linecap="round">
-    <path d="M60 55 H260 V265 H350"/>
-  </g>
-
-  <g fill="#1682df">
-    <circle cx="50" cy="265" r="8"/>
-    <circle cx="340" cy="110" r="8"/>
-  </g>
-
-  <g fill="#e44848">
-    <circle cx="60" cy="55" r="8"/>
-    <circle cx="350" cy="265" r="8"/>
-  </g>
-
-</g>
-
-<!-- PROBNA OZNAKA KRIZANJA -->
-<g id="krizanja">
-  <circle cx="145" cy="55" r="16"
-    fill="#ffdf43"
-    stroke="#a66a00"
-    stroke-width="2"/>
-  <text x="145" y="61"
-    text-anchor="middle"
-    font-size="20"
-    font-weight="bold">!</text>
-</g>
-
 </svg>
+</div>
 
-<p class="small">
-Crno: zidovi · Plavo: voda ·
-Crveno: struja · Žuto: probna oznaka
-</p>
+<div class="sloj" id="sloj2">
+<svg viewBox="0 0 400 300">
+<path d="M50 245 H145 V100 H340"
+stroke="#1682df" stroke-width="7"
+fill="none"/>
+<path d="M60 55 H260 V245 H350"
+stroke="#e44848" stroke-width="6"
+fill="none"/>
+</svg>
+</div>
+
+</div>
 </div>
 
 <div class="panel">
-<strong>Napomena</strong>
-<p class="small">
-Ovo su izmišljeni probni nacrti.
-Žuta oznaka služi samo kao primjer.
-Aplikacija još ne otkriva stvarne
-sudare instalacija.
+<p>
+Odaberi dvije slike nacrta iz mobitela.
+Aplikacija će ih prikazati jednu
+preko druge.
+</p>
+<p>
+Za precizan preklop nacrti moraju
+biti istog mjerila i poravnanja.
+Ova verzija još ne otkriva
+automatski sudare instalacija.
 </p>
 </div>
 
 <script>
-const grad = document.getElementById("grad");
-const inst = document.getElementById("inst");
-const oznake = document.getElementById("oznake");
-const slider = document.getElementById("prozirnost");
+const sloj1 = document.getElementById("sloj1");
+const sloj2 = document.getElementById("sloj2");
+const dat1 = document.getElementById("dat1");
+const dat2 = document.getElementById("dat2");
+const vid1 = document.getElementById("vid1");
+const vid2 = document.getElementById("vid2");
+const opacity = document.getElementById("opacity");
+
+const original1 = sloj1.innerHTML;
+const original2 = sloj2.innerHTML;
+
+let url1 = null;
+let url2 = null;
 
 function osvjezi() {
-  const g = grad.checked;
-  const i = inst.checked;
-
-  document.getElementById("gradjevina")
-    .style.display = g ? "" : "none";
-
-  document.getElementById("nazivi")
-    .style.display = g ? "" : "none";
-
-  document.getElementById("instalacije")
-    .style.display = i ? "" : "none";
-
-  document.getElementById("instalacije")
-    .style.opacity = slider.value / 100;
-
-  document.getElementById("krizanja")
-    .style.display =
-      i && oznake.checked ? "" : "none";
-
+  sloj1.style.display =
+    vid1.checked ? "block" : "none";
+  sloj2.style.display =
+    vid2.checked ? "block" : "none";
+  sloj2.style.opacity =
+    opacity.value / 100;
   document.getElementById("postotak")
-    .textContent = slider.value + "%";
+    .textContent = opacity.value + "%";
 }
 
-[grad, inst, oznake, slider].forEach(
-  element => element.addEventListener(
-    "input", osvjezi
-  )
-);
+function ucitaj(file, broj) {
+  if (!file || !file.type.startsWith("image/")) {
+    alert("Odaberi sliku nacrta.");
+    return;
+  }
+
+  const url = URL.createObjectURL(file);
+  const img = document.createElement("img");
+  img.src = url;
+  img.alt = "Učitani nacrt";
+
+  if (broj === 1) {
+    if (url1) URL.revokeObjectURL(url1);
+    url1 = url;
+    sloj1.replaceChildren(img);
+  } else {
+    if (url2) URL.revokeObjectURL(url2);
+    url2 = url;
+    sloj2.replaceChildren(img);
+  }
+
+  osvjezi();
+}
+
+dat1.addEventListener("change", () => {
+  if (dat1.files.length) {
+    ucitaj(dat1.files[0], 1);
+  }
+});
+
+dat2.addEventListener("change", () => {
+  if (dat2.files.length) {
+    ucitaj(dat2.files[0], 2);
+  }
+});
+
+vid1.addEventListener("change", osvjezi);
+vid2.addEventListener("change", osvjezi);
+opacity.addEventListener("input", osvjezi);
+
+document.getElementById("reset")
+.addEventListener("click", () => {
+  if (url1) URL.revokeObjectURL(url1);
+  if (url2) URL.revokeObjectURL(url2);
+  url1 = null;
+  url2 = null;
+
+  sloj1.innerHTML = original1;
+  sloj2.innerHTML = original2;
+
+  dat1.value = "";
+  dat2.value = "";
+  vid1.checked = true;
+  vid2.checked = true;
+  opacity.value = 60;
+  osvjezi();
+});
 
 osvjezi();
 </script>
-
 </body>
 </html>
+
 
   
