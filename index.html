@@ -1,4 +1,7 @@
 
+
+  
+
 <!DOCTYPE html>
 <html lang="hr">
 <head>
@@ -26,10 +29,12 @@ input[type="file"], input[type="range"] {
 }
 button {
   padding: 12px;
+  margin: 5px 3px;
   border: 0;
   border-radius: 8px;
   background: #1769aa;
   color: white;
+  font-size: 15px;
 }
 #prikaz {
   position: relative;
@@ -38,6 +43,7 @@ button {
   background: white;
   border: 1px solid #aaa;
   overflow: hidden;
+  touch-action: none;
 }
 .sloj {
   position: absolute;
@@ -48,8 +54,13 @@ button {
 .sloj img, .sloj svg {
   width: 100%;
   height: 100%;
+  display: block;
 }
 .sloj img { object-fit: fill; }
+#sloj2 {
+  touch-action: none;
+  cursor: grab;
+}
 small { color: #666; }
 </style>
 </head>
@@ -57,7 +68,7 @@ small { color: #666; }
 
 <h1>Preklop nacrta</h1>
 <p style="text-align:center">
-Učitavanje i preklapanje nacrta
+Učitavanje i poravnavanje nacrta
 </p>
 
 <div class="panel">
@@ -96,6 +107,10 @@ Prozirnost instalacija:
 min="0" max="100" value="60">
 </label>
 
+<button id="resetPolozaj">
+Vrati položaj
+</button>
+
 <button id="reset">
 Vrati probne nacrte
 </button>
@@ -103,6 +118,11 @@ Vrati probne nacrte
 
 <div class="panel">
 <h3>Preklopljeni nacrti</h3>
+
+<p><small>
+Povuci prstom po slici da pomakneš
+instalacijski nacrt preko građevinskog.
+</small></p>
 
 <div id="prikaz">
 
@@ -142,20 +162,26 @@ fill="none"/>
 </div>
 
 <div class="panel">
+<h3>Upute</h3>
 <p>
-Odaberi dvije slike nacrta iz mobitela.
-Aplikacija će ih prikazati jednu
-preko druge.
+Prvi nacrt ostaje na mjestu.
+Drugi nacrt možeš pomicati prstom.
 </p>
 <p>
+Klizačem podešavaš prozirnost,
+a gumbom "Vrati položaj"
+vraćaš poravnanje na početak.
+</p>
+<p><small>
 Za precizan preklop nacrti moraju
-biti istog mjerila i poravnanja.
+biti istog mjerila i orijentacije.
 Ova verzija još ne otkriva
 automatski sudare instalacija.
-</p>
+</small></p>
 </div>
 
 <script>
+const prikaz = document.getElementById("prikaz");
 const sloj1 = document.getElementById("sloj1");
 const sloj2 = document.getElementById("sloj2");
 const dat1 = document.getElementById("dat1");
@@ -170,19 +196,42 @@ const original2 = sloj2.innerHTML;
 let url1 = null;
 let url2 = null;
 
+let pomakX = 0;
+let pomakY = 0;
+let povlacenje = false;
+let pocX = 0;
+let pocY = 0;
+let startX = 0;
+let startY = 0;
+
 function osvjezi() {
   sloj1.style.display =
     vid1.checked ? "block" : "none";
+
   sloj2.style.display =
     vid2.checked ? "block" : "none";
+
   sloj2.style.opacity =
     opacity.value / 100;
+
+  sloj2.style.transform =
+    "translate(" + pomakX + "px," +
+    pomakY + "px)";
+
   document.getElementById("postotak")
     .textContent = opacity.value + "%";
 }
 
+function vratiPolozaj() {
+  pomakX = 0;
+  pomakY = 0;
+  osvjezi();
+}
+
 function ucitaj(file, broj) {
-  if (!file || !file.type.startsWith("image/")) {
+  if (!file) return;
+
+  if (!file.type.startsWith("image/")) {
     alert("Odaberi sliku nacrta.");
     return;
   }
@@ -202,7 +251,7 @@ function ucitaj(file, broj) {
     sloj2.replaceChildren(img);
   }
 
-  osvjezi();
+  vratiPolozaj();
 }
 
 dat1.addEventListener("change", () => {
@@ -217,14 +266,50 @@ dat2.addEventListener("change", () => {
   }
 });
 
+prikaz.addEventListener("pointerdown", e => {
+  if (!vid2.checked) return;
+
+  povlacenje = true;
+  pocX = e.clientX;
+  pocY = e.clientY;
+  startX = pomakX;
+  startY = pomakY;
+
+  prikaz.setPointerCapture(e.pointerId);
+});
+
+prikaz.addEventListener("pointermove", e => {
+  if (!povlacenje) return;
+
+  pomakX = startX + e.clientX - pocX;
+  pomakY = startY + e.clientY - pocY;
+
+  osvjezi();
+});
+
+function zavrsiPovlacenje() {
+  povlacenje = false;
+}
+
+prikaz.addEventListener(
+  "pointerup", zavrsiPovlacenje
+);
+prikaz.addEventListener(
+  "pointercancel", zavrsiPovlacenje
+);
+
 vid1.addEventListener("change", osvjezi);
 vid2.addEventListener("change", osvjezi);
 opacity.addEventListener("input", osvjezi);
+
+document.getElementById("resetPolozaj")
+.addEventListener("click", vratiPolozaj);
 
 document.getElementById("reset")
 .addEventListener("click", () => {
   if (url1) URL.revokeObjectURL(url1);
   if (url2) URL.revokeObjectURL(url2);
+
   url1 = null;
   url2 = null;
 
@@ -233,16 +318,16 @@ document.getElementById("reset")
 
   dat1.value = "";
   dat2.value = "";
+
   vid1.checked = true;
   vid2.checked = true;
   opacity.value = 60;
-  osvjezi();
+
+  vratiPolozaj();
 });
 
 osvjezi();
 </script>
+
 </body>
 </html>
-
-
-  
