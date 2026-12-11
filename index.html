@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="hr">
 <head>
@@ -5,57 +6,200 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Preklop nacrta</title>
 <style>
-body{font-family:Arial,sans-serif;text-align:center;background:#eef2f5;margin:12px}
-svg{background:white;width:100%;border:1px solid gray}
-label{display:inline-block;margin:8px}
+body {
+  font-family: Arial, sans-serif;
+  background: #eef2f5;
+  color: #202938;
+  margin: 15px;
+}
+h1 { text-align: center; }
+.panel {
+  background: white;
+  padding: 14px;
+  border-radius: 12px;
+  margin-bottom: 12px;
+}
+label {
+  display: block;
+  margin: 12px 0;
+}
+input[type=range] { width: 100%; }
+svg {
+  display: block;
+  width: 100%;
+  background: white;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+}
+.small { font-size: 13px; color: #555; }
 </style>
 </head>
 <body>
+
 <h1>Preklop nacrta</h1>
-<p>Građevina, struja i voda</p>
-<label><input type="checkbox" id="grad" checked>Građevinski nacrt</label>
-<label><input type="checkbox" id="struja" checked>Struja</label>
-<label><input type="checkbox" id="voda" checked>Voda</label>
-<p>Prozirnost instalacija</p>
-<input type="range" id="prozirnost" min="10" max="100" value="80">
-<svg viewBox="0 0 400 300">
-<g id="zidovi" fill="none" stroke="black" stroke-width="5">
-<rect x="30" y="30" width="340" height="240"/>
-<path d="M200 30 V270 M30 150 H200"/>
+<p style="text-align:center">
+Probni projekt kuće
+</p>
+
+<div class="panel">
+  <strong>Odaberi nacrte</strong>
+
+  <label>
+    <input type="checkbox" id="grad" checked>
+    Građevinski nacrt
+  </label>
+
+  <label>
+    <input type="checkbox" id="inst" checked>
+    Instalacijski nacrt
+  </label>
+
+  <label>
+    <input type="checkbox" id="oznake" checked>
+    Označi križanja
+  </label>
+
+  <label>
+    Prozirnost instalacija:
+    <span id="postotak">75%</span>
+    <input type="range" id="prozirnost"
+      min="0" max="100" value="75">
+  </label>
+</div>
+
+<div class="panel">
+<svg viewBox="0 0 400 320"
+  xmlns="http://www.w3.org/2000/svg">
+
+<!-- NACRT 1: GRAĐEVINA -->
+<g id="gradjevina"
+  fill="none"
+  stroke="#303030"
+  stroke-width="5">
+
+  <rect x="25" y="25"
+    width="350" height="270"/>
+
+  <path d="M190 25 V155"/>
+  <path d="M25 155 H190"/>
+  <path d="M190 185 V295"/>
+  <path d="M190 155 H375"/>
+
+  <path d="M190 155 V185"
+    stroke="white"
+    stroke-width="8"/>
+
 </g>
-<g id="elektrika" fill="none" stroke="red" stroke-width="5">
-<path d="M60 90 H330 V220"/>
-<circle cx="60" cy="90" r="8" fill="red"/>
-<circle cx="330" cy="220" r="8" fill="red"/>
+
+<g id="nazivi" font-size="15"
+  fill="#555" text-anchor="middle">
+  <text x="105" y="90">SOBA</text>
+  <text x="280" y="90">KUHINJA</text>
+  <text x="105" y="235">KUPAONICA</text>
+  <text x="280" y="235">HODNIK</text>
 </g>
-<g id="vodovod" fill="none" stroke="blue" stroke-width="6">
-<path d="M80 220 H300 V60"/>
+
+<!-- NACRT 2: INSTALACIJE -->
+<g id="instalacije">
+
+  <!-- VODA -->
+  <g fill="none"
+    stroke="#1682df"
+    stroke-width="7"
+    stroke-linecap="round">
+    <path d="M50 265 H145 V110 H340"/>
+  </g>
+
+  <!-- STRUJA -->
+  <g fill="none"
+    stroke="#e44848"
+    stroke-width="6"
+    stroke-linecap="round">
+    <path d="M60 55 H260 V265 H350"/>
+  </g>
+
+  <g fill="#1682df">
+    <circle cx="50" cy="265" r="8"/>
+    <circle cx="340" cy="110" r="8"/>
+  </g>
+
+  <g fill="#e44848">
+    <circle cx="60" cy="55" r="8"/>
+    <circle cx="350" cy="265" r="8"/>
+  </g>
+
 </g>
-<g id="upozorenja">
-<circle cx="200" cy="90" r="15" fill="yellow" stroke="orange"/>
-<text x="195" y="96" font-size="18">!</text>
-<circle cx="300" cy="220" r="15" fill="yellow" stroke="orange"/>
-<text x="295" y="226" font-size="18">!</text>
+
+<!-- PROBNA OZNAKA KRIZANJA -->
+<g id="krizanja">
+  <circle cx="145" cy="55" r="16"
+    fill="#ffdf43"
+    stroke="#a66a00"
+    stroke-width="2"/>
+  <text x="145" y="61"
+    text-anchor="middle"
+    font-size="20"
+    font-weight="bold">!</text>
 </g>
+
 </svg>
-<p>Žuto označava probna mjesta za provjeru.</p>
+
+<p class="small">
+Crno: zidovi · Plavo: voda ·
+Crveno: struja · Žuto: probna oznaka
+</p>
+</div>
+
+<div class="panel">
+<strong>Napomena</strong>
+<p class="small">
+Ovo su izmišljeni probni nacrti.
+Žuta oznaka služi samo kao primjer.
+Aplikacija još ne otkriva stvarne
+sudare instalacija.
+</p>
+</div>
+
 <script>
-const grad=document.getElementById("grad");
-const struja=document.getElementById("struja");
-const voda=document.getElementById("voda");
-const prozirnost=document.getElementById("prozirnost");
-function prikazi(){
-document.getElementById("zidovi").style.display=grad.checked?"":"none";
-document.getElementById("elektrika").style.display=struja.checked?"":"none";
-document.getElementById("vodovod").style.display=voda.checked?"":"none";
-document.getElementById("elektrika").style.opacity=prozirnost.value/100;
-document.getElementById("vodovod").style.opacity=prozirnost.value/100;
-document.getElementById("upozorenja").style.display=struja.checked&&voda.checked?"":"none";
+const grad = document.getElementById("grad");
+const inst = document.getElementById("inst");
+const oznake = document.getElementById("oznake");
+const slider = document.getElementById("prozirnost");
+
+function osvjezi() {
+  const g = grad.checked;
+  const i = inst.checked;
+
+  document.getElementById("gradjevina")
+    .style.display = g ? "" : "none";
+
+  document.getElementById("nazivi")
+    .style.display = g ? "" : "none";
+
+  document.getElementById("instalacije")
+    .style.display = i ? "" : "none";
+
+  document.getElementById("instalacije")
+    .style.opacity = slider.value / 100;
+
+  document.getElementById("krizanja")
+    .style.display =
+      i && oznake.checked ? "" : "none";
+
+  document.getElementById("postotak")
+    .textContent = slider.value + "%";
 }
-[grad,struja,voda,prozirnost].forEach(e=>e.addEventListener("input",prikazi));
-prikazi();
+
+[grad, inst, oznake, slider].forEach(
+  element => element.addEventListener(
+    "input", osvjezi
+  )
+);
+
+osvjezi();
 </script>
+
 </body>
 </html>
-  
+
   
