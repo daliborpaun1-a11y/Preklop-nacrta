@@ -4,205 +4,269 @@
 <html lang="hr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Preklop nacrta</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#172333;color:white;font-family:Arial,sans-serif}
-header{background:#253b53;padding:18px;text-align:center}
+body{margin:0;background:#142337;color:white;font-family:Arial}
+header{text-align:center;padding:18px;background:#263e58}
 h1{font-size:24px;margin:0}
-main{padding:14px;max-width:900px;margin:auto}
-.panel{background:#293c50;padding:15px;border-radius:12px;margin-bottom:12px}
+main{padding:12px;max-width:900px;margin:auto}
+.panel{background:#293f55;padding:14px;border-radius:12px;margin-bottom:12px}
 label{display:block;margin:12px 0 5px}
-input[type=file]{width:100%}
-input[type=range]{width:100%}
-button,select{padding:11px;border:0;border-radius:7px;font-size:15px}
-button{background:#45b6e8;color:#081a29;font-weight:bold;margin:5px 3px}
-button:disabled{opacity:.5}
-select{width:100%}
-#viewer{position:relative;background:white;overflow:hidden;touch-action:none;height:450px;border-radius:8px}
-canvas{position:absolute;top:0;left:0;transform-origin:top left}
-#base{z-index:1}
-#top{z-index:2}
-#marks{z-index:3;pointer-events:none}
-.note{font-size:13px;color:#cbd5e1;line-height:1.5}
-#status{color:#9fe4ff}
+input[type=file],input[type=range],select{width:100%}
+input[type=range]{accent-color:#4fc3f7}
+select,button{padding:11px;border:0;border-radius:8px;font-size:15px}
+button{background:#4fc3f7;color:#092032;font-weight:bold;margin:5px 3px}
+#view{position:relative;background:white;overflow:hidden;touch-action:none;width:100%;aspect-ratio:1/1}
+canvas{position:absolute;left:0;top:0;width:100%;height:100%}
+#marks{pointer-events:none}
+small{color:#d1e3ed}
+#status{color:#a5edff;line-height:1.5}
 </style>
 </head>
 <body>
-<header><h1>📐 Preklop nacrta</h1>
-<p>Građevina • Struja • Voda • Plin</p></header>
+<header>
+<h1>📐 Preklop nacrta</h1>
+<p>Automatska provjera instalacija</p>
+</header>
 <main>
-<div class="panel">
-<label>Prvi PDF nacrt</label>
-<input id="file1" type="file" accept="application/pdf">
-<label>Drugi PDF nacrt</label>
-<input id="file2" type="file" accept="application/pdf">
-<label>Stranica prvog PDF-a</label>
-<input id="page1" type="number" min="1" value="1" style="width:75px">
-<label>Stranica drugog PDF-a</label>
-<input id="page2" type="number" min="1" value="1" style="width:75px">
-<button id="load">Učitaj nacrte</button>
-<p id="status">Odaberi dva PDF dokumenta.</p>
-</div>
+<section class="panel">
+<label>Koliko nacrta želiš učitati?</label>
+<select id="count">
+<option value="2">2 nacrta</option>
+<option value="3">3 nacrta</option>
+</select>
+<div id="inputs"></div>
+<button id="load">Učitaj i provjeri</button>
+<p id="status">Odaberi PDF nacrte iste prostorije.</p>
+</section>
 
-<div class="panel">
-<label>Prozirnost drugog nacrta</label>
-<input id="opacity" type="range" min="0" max="100" value="55">
-<label>Veličina drugog nacrta</label>
-<input id="scale" type="range" min="50" max="150" value="100">
-<label>Pomak lijevo / desno</label>
-<input id="x" type="range" min="-300" max="300" value="0">
-<label>Pomak gore / dolje</label>
-<input id="y" type="range" min="-300" max="300" value="0">
-<button id="reset">Vrati položaj</button>
-<button id="check">Provjeri preklapanja</button>
+<section class="panel">
+<label>Prozirnost instalacija</label>
+<input id="opacity" type="range" min="10" max="100" value="75">
+<div id="controls"></div>
+<button id="check">Ponovno provjeri</button>
+<button id="reset">Vrati poravnanje</button>
 <button id="clear">Ukloni oznake</button>
-<p class="note">Drugi nacrt možeš pomicati prstom po prikazu.</p>
-</div>
+</section>
 
-<div class="panel">
-<div id="viewer">
-<canvas id="base"></canvas>
-<canvas id="top"></canvas>
+<section class="panel">
+<div id="view">
+<canvas id="drawing"></canvas>
 <canvas id="marks"></canvas>
 </div>
-<p class="note">Crveni kružići označavaju moguća preklapanja tamnih linija, ne potvrđene sudare instalacija.</p>
-</div>
+<p><small>Crveni krugovi prikazuju moguća križanja. Ne potvrđuju stvarni sudar instalacija.</small></p>
+</section>
 </main>
 
-<script type="module">
-import * as pdfjs from "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs";
-pdfjs.GlobalWorkerOptions.workerSrc =
-"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs";
-
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
 const $=id=>document.getElementById(id);
-const base=$("base"),top=$("top"),marks=$("marks");
-let ready=false;
-let dx=0,dy=0,s=1;
-let original1,original2;
+pdfjsLib.GlobalWorkerOptions.workerSrc=
+"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
-function status(t){$("status").textContent=t}
+const types=["Struja","Voda","Plin"];
+const colors=[[235,55,55],[30,125,245],[20,175,90]];
+let layers=[],points=[],W=0,H=0;
+let busy=false;
 
-async function renderPDF(file,pageNumber){
- const bytes=await file.arrayBuffer();
- const pdf=await pdfjs.getDocument({data:bytes}).promise;
- if(pageNumber>pdf.numPages)throw Error("PDF nema tu stranicu.");
- const page=await pdf.getPage(pageNumber);
- const vp=page.getViewport({scale:1.4});
- const c=document.createElement("canvas");
- c.width=Math.ceil(vp.width);
- c.height=Math.ceil(vp.height);
- await page.render({
-  canvasContext:c.getContext("2d"),
-  viewport:vp
- }).promise;
- return c;
+function message(t){$("status").textContent=t}
+
+function setup(){
+const n=Number($("count").value);
+$("inputs").innerHTML="";
+types.slice(0,n).forEach((t,i)=>{
+$("inputs").innerHTML+=`
+<label>${t} – PDF nacrt</label>
+<input type="file" id="f${i}" accept=".pdf,application/pdf">
+<label>Stranica PDF-a</label>
+<input type="number" id="p${i}" min="1" value="1" style="width:75px">
+`;
+});
+}
+$("count").onchange=setup;
+setup();
+
+async function pdfImage(file,num){
+const data=await file.arrayBuffer();
+const doc=await pdfjsLib.getDocument({data}).promise;
+if(num<1||num>doc.numPages)throw Error("Neispravan broj stranice");
+const page=await doc.getPage(num);
+const vp=page.getViewport({scale:1.5});
+const c=document.createElement("canvas");
+c.width=Math.ceil(vp.width);
+c.height=Math.ceil(vp.height);
+await page.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;
+return c;
 }
 
-function update(){
- if(!ready)return;
- s=Number($("scale").value)/100;
- dx=Number($("x").value);
- dy=Number($("y").value);
- top.style.opacity=Number($("opacity").value)/100;
- top.style.transform=`translate(${dx}px,${dy}px) scale(${s})`;
- marks.getContext("2d").clearRect(0,0,marks.width,marks.height);
+function colorize(source,color){
+const c=document.createElement("canvas");
+c.width=W;c.height=H;
+const ctx=c.getContext("2d");
+ctx.fillStyle="white";
+ctx.fillRect(0,0,W,H);
+ctx.drawImage(source,0,0,W,H);
+const im=ctx.getImageData(0,0,W,H);
+const d=im.data;
+for(let i=0;i<d.length;i+=4){
+const v=(d[i]+d[i+1]+d[i+2])/3;
+const a=Math.max(0,Math.min(255,(245-v)*3));
+d[i]=color[0];
+d[i+1]=color[1];
+d[i+2]=color[2];
+d[i+3]=a;
+}
+ctx.clearRect(0,0,W,H);
+ctx.putImageData(im,0,0);
+return c;
+}
+
+function controls(){
+$("controls").innerHTML="";
+layers.forEach((l,i)=>{
+$("controls").innerHTML+=`
+<label>
+<input type="checkbox" id="show${i}" checked>
+${types[i]} – prikaži
+</label>
+<label>Pomak ${types[i]} lijevo/desno</label>
+<input type="range" id="x${i}" min="-150" max="150" value="0">
+<label>Pomak ${types[i]} gore/dolje</label>
+<input type="range" id="y${i}" min="-150" max="150" value="0">
+`;
+});
+layers.forEach((l,i)=>{
+["show","x","y"].forEach(k=>{
+$(k+i).oninput=()=>{draw();scheduleCheck()};
+});
+});
+}
+
+function renderLayers(){
+const c=document.createElement("canvas");
+c.width=W;c.height=H;
+const ctx=c.getContext("2d");
+layers.forEach((l,i)=>{
+if(!$("show"+i).checked)return;
+ctx.save();
+ctx.globalAlpha=Number($("opacity").value)/100;
+ctx.drawImage(l,
+Number($("x"+i).value),
+Number($("y"+i).value));
+ctx.restore();
+});
+return c;
+}
+
+function draw(){
+if(!layers.length)return;
+const ctx=$("drawing").getContext("2d");
+ctx.clearRect(0,0,W,H);
+ctx.fillStyle="white";
+ctx.fillRect(0,0,W,H);
+ctx.drawImage(renderLayers(),0,0);
+}
+
+function drawMarks(){
+const ctx=$("marks").getContext("2d");
+ctx.clearRect(0,0,W,H);
+ctx.strokeStyle="#ff0000";
+ctx.lineWidth=3;
+points.forEach(p=>{
+ctx.beginPath();
+ctx.arc(p.x,p.y,9,0,Math.PI*2);
+ctx.stroke();
+});
+}
+
+function detect(){
+if(!layers.length)return;
+const masks=[];
+layers.forEach((l,i)=>{
+if(!$("show"+i).checked)return;
+const c=document.createElement("canvas");
+c.width=W;c.height=H;
+const ctx=c.getContext("2d");
+ctx.drawImage(l,Number($("x"+i).value),Number($("y"+i).value));
+masks.push(ctx.getImageData(0,0,W,H).data);
+});
+points=[];
+const step=8;
+for(let y=step;y<H-step;y+=step){
+for(let x=step;x<W-step;x+=step){
+let present=0;
+for(const m of masks){
+let hit=false;
+for(let yy=-2;yy<=2&&!hit;yy++){
+for(let xx=-2;xx<=2;xx++){
+const k=((y+yy)*W+x+xx)*4+3;
+if(m[k]>130){hit=true;break}
+}
+}
+if(hit)present++;
+}
+if(present>=2){
+const nearby=points.some(p=>
+Math.abs(p.x-x)<20&&Math.abs(p.y-y)<20);
+if(!nearby&&points.length<150)points.push({x,y});
+}
+}
+}
+drawMarks();
+message("Pronađeno "+points.length+
+" područja mogućeg preklapanja. Provjeri ih na nacrtima.");
+}
+
+let pending;
+function scheduleCheck(){
+clearTimeout(pending);
+pending=setTimeout(detect,300);
 }
 
 $("load").onclick=async()=>{
- const f1=$("file1").files[0],f2=$("file2").files[0];
- if(!f1||!f2){status("Odaberi oba PDF-a.");return}
- ready=false;
- status("Učitavam PDF nacrte...");
- try{
-  original1=await renderPDF(f1,Number($("page1").value));
-  original2=await renderPDF(f2,Number($("page2").value));
-  const w=original1.width,h=original1.height;
-  const viewer=$("viewer");
-  const fit=Math.min(viewer.clientWidth/w,600/h);
-  viewer.style.height=Math.round(h*fit)+"px";
-  for(const c of [base,top,marks]){
-   c.width=Math.round(w*fit);
-   c.height=Math.round(h*fit);
-   c.style.width=c.width+"px";
-   c.style.height=c.height+"px";
-  }
-  base.getContext("2d").drawImage(original1,0,0,base.width,base.height);
-  top.getContext("2d").drawImage(original2,0,0,top.width,top.height);
-  $("reset").click();
-  ready=true;update();
-  status("Oba PDF nacrta su učitana.");
- }catch(e){status("Greška: "+e.message)}
+if(busy)return;
+busy=true;
+$("load").disabled=true;
+message("Učitavam PDF nacrte...");
+try{
+const n=Number($("count").value);
+const images=[];
+for(let i=0;i<n;i++){
+const file=$("f"+i).files[0];
+if(!file)throw Error("Odaberi sva "+n+" PDF nacrta.");
+images.push(await pdfImage(file,Number($("p"+i).value)));
+}
+const maxW=Math.max(...images.map(c=>c.width));
+const maxH=Math.max(...images.map(c=>c.height));
+const factor=Math.min(1,900/maxW,1100/maxH);
+W=Math.max(1,Math.round(maxW*factor));
+H=Math.max(1,Math.round(maxH*factor));
+$("view").style.aspectRatio=W+"/"+H;
+for(const id of ["drawing","marks"]){
+$(id).width=W;$(id).height=H;
+}
+layers=images.map((c,i)=>colorize(c,colors[i]));
+controls();
+draw();
+detect();
+}catch(e){message("Greška: "+e.message)}
+finally{busy=false;$("load").disabled=false}
 };
 
-$("reset").onclick=()=>{
- $("scale").value=100;
- $("x").value=0;
- $("y").value=0;
- $("opacity").value=55;
- update();
-};
-["opacity","scale","x","y"].forEach(id=>$(id).oninput=update);
-
-let start=null;
-$("viewer").addEventListener("pointerdown",e=>{
- if(!ready)return;
- start={x:e.clientX,y:e.clientY,dx,dy};
- $("viewer").setPointerCapture(e.pointerId);
-});
-$("viewer").addEventListener("pointermove",e=>{
- if(!start)return;
- const factor=base.width/$("viewer").clientWidth;
- $("x").value=Math.max(-300,Math.min(300,start.dx+(e.clientX-start.x)*factor));
- $("y").value=Math.max(-300,Math.min(300,start.dy+(e.clientY-start.y)*factor));
- update();
-});
-$("viewer").addEventListener("pointerup",()=>start=null);
-$("viewer").addEventListener("pointercancel",()=>start=null);
-
+$("check").onclick=detect;
+$("opacity").oninput=draw;
 $("clear").onclick=()=>{
- marks.getContext("2d").clearRect(0,0,marks.width,marks.height);
- status("Oznake uklonjene.");
+points=[];drawMarks();
+message("Oznake su uklonjene.");
 };
-
-$("check").onclick=()=>{
- if(!ready){status("Najprije učitaj PDF-ove.");return}
- status("Tražim moguća preklapanja...");
- const w=base.width,h=base.height;
- const a=base.getContext("2d").getImageData(0,0,w,h).data;
- const temp=document.createElement("canvas");
- temp.width=w;temp.height=h;
- const ctx=temp.getContext("2d");
- ctx.translate(dx,dy);ctx.scale(s,s);
- ctx.drawImage(top,0,0);
- const b=ctx.getImageData(0,0,w,h).data;
- const out=marks.getContext("2d");
- out.clearRect(0,0,w,h);
- let count=0;
- const step=12;
- for(let y=step;y<h-step;y+=step){
-  for(let x=step;x<w-step;x+=step){
-   let hits=0;
-   for(let yy=-3;yy<=3;yy++){
-    for(let xx=-3;xx<=3;xx++){
-     const i=((y+yy)*w+x+xx)*4;
-     const darkA=(a[i]+a[i+1]+a[i+2])<420;
-     const darkB=(b[i]+b[i+1]+b[i+2])<420 && b[i+3]>100;
-     if(darkA&&darkB)hits++;
-    }
-   }
-   if(hits>=5){
-    out.beginPath();
-    out.arc(x,y,7,0,Math.PI*2);
-    out.strokeStyle="red";
-    out.lineWidth=2;
-    out.stroke();
-    count++;
-   }
-  }
- }
- status("Označeno "+count+" područja mogućeg preklapanja. Provjeri ih ručno.");
+$("reset").onclick=()=>{
+layers.forEach((l,i)=>{
+$("x"+i).value=0;
+$("y"+i).value=0;
+});
+draw();detect();
 };
 </script>
 </body>
