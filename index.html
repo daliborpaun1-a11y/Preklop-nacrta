@@ -1,4 +1,5 @@
 
+
 <!DOCTYPE html>
 <html lang="hr">
 <head>
@@ -6,349 +7,203 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Preklop nacrta</title>
 <style>
-* { box-sizing: border-box; }
-body {
-  font-family: Arial, sans-serif;
-  background: #edf2f7;
-  color: #263445;
-  margin: 12px;
-}
-h1 { text-align: center; }
-.panel {
-  background: white;
-  padding: 15px;
-  margin: 12px 0;
-  border-radius: 12px;
-}
-label { display: block; margin: 12px 0; }
-input[type="file"], input[type="range"] {
-  width: 100%;
-}
-button {
-  padding: 12px;
-  margin: 5px 3px;
-  border: 0;
-  border-radius: 8px;
-  background: #1769aa;
-  color: white;
-  font-size: 15px;
-}
-#prikaz {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  background: white;
-  border: 1px solid #aaa;
-  overflow: hidden;
-  touch-action: none;
-}
-.sloj {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.sloj img, .sloj svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.sloj img { object-fit: fill; }
-#sloj2 { cursor: grab; }
-small { color: #666; }
+*{box-sizing:border-box}
+body{margin:0;background:#172333;color:white;font-family:Arial,sans-serif}
+header{background:#253b53;padding:18px;text-align:center}
+h1{font-size:24px;margin:0}
+main{padding:14px;max-width:900px;margin:auto}
+.panel{background:#293c50;padding:15px;border-radius:12px;margin-bottom:12px}
+label{display:block;margin:12px 0 5px}
+input[type=file]{width:100%}
+input[type=range]{width:100%}
+button,select{padding:11px;border:0;border-radius:7px;font-size:15px}
+button{background:#45b6e8;color:#081a29;font-weight:bold;margin:5px 3px}
+button:disabled{opacity:.5}
+select{width:100%}
+#viewer{position:relative;background:white;overflow:hidden;touch-action:none;height:450px;border-radius:8px}
+canvas{position:absolute;top:0;left:0;transform-origin:top left}
+#base{z-index:1}
+#top{z-index:2}
+#marks{z-index:3;pointer-events:none}
+.note{font-size:13px;color:#cbd5e1;line-height:1.5}
+#status{color:#9fe4ff}
 </style>
 </head>
 <body>
-
-<h1>Preklop nacrta</h1>
-<p style="text-align:center">
-Učitavanje i poravnavanje nacrta
-</p>
-
+<header><h1>📐 Preklop nacrta</h1>
+<p>Građevina • Struja • Voda • Plin</p></header>
+<main>
 <div class="panel">
-<h3>Učitaj nacrte s mobitela</h3>
-
-<label>
-1. Građevinski nacrt
-<input type="file" id="dat1"
-accept="image/png,image/jpeg,image/webp">
-</label>
-
-<label>
-2. Instalacijski nacrt
-<input type="file" id="dat2"
-accept="image/png,image/jpeg,image/webp">
-</label>
+<label>Prvi PDF nacrt</label>
+<input id="file1" type="file" accept="application/pdf">
+<label>Drugi PDF nacrt</label>
+<input id="file2" type="file" accept="application/pdf">
+<label>Stranica prvog PDF-a</label>
+<input id="page1" type="number" min="1" value="1" style="width:75px">
+<label>Stranica drugog PDF-a</label>
+<input id="page2" type="number" min="1" value="1" style="width:75px">
+<button id="load">Učitaj nacrte</button>
+<p id="status">Odaberi dva PDF dokumenta.</p>
 </div>
 
 <div class="panel">
-<h3>Upravljanje nacrtima</h3>
-
-<label>
-<input type="checkbox" id="vid1" checked>
-Prikaži građevinski nacrt
-</label>
-
-<label>
-<input type="checkbox" id="vid2" checked>
-Prikaži instalacijski nacrt
-</label>
-
-<label>
-Prozirnost instalacija:
-<span id="postotak">60%</span>
-<input type="range" id="opacity"
-min="0" max="100" value="60">
-</label>
-
-<label>
-Veličina instalacijskog nacrta:
-<span id="velicinaTekst">100%</span>
-<input type="range" id="velicina"
-min="50" max="200" value="100" step="1">
-</label>
-
-<button id="resetPolozaj">
-Vrati položaj i veličinu
-</button>
-
-<button id="reset">
-Vrati probne nacrte
-</button>
+<label>Prozirnost drugog nacrta</label>
+<input id="opacity" type="range" min="0" max="100" value="55">
+<label>Veličina drugog nacrta</label>
+<input id="scale" type="range" min="50" max="150" value="100">
+<label>Pomak lijevo / desno</label>
+<input id="x" type="range" min="-300" max="300" value="0">
+<label>Pomak gore / dolje</label>
+<input id="y" type="range" min="-300" max="300" value="0">
+<button id="reset">Vrati položaj</button>
+<button id="check">Provjeri preklapanja</button>
+<button id="clear">Ukloni oznake</button>
+<p class="note">Drugi nacrt možeš pomicati prstom po prikazu.</p>
 </div>
 
 <div class="panel">
-<h3>Preklopljeni nacrti</h3>
-
-<p><small>
-Prstom pomiči instalacijski nacrt.
-Klizačem mijenjaj njegovu veličinu.
-</small></p>
-
-<div id="prikaz">
-
-<div class="sloj" id="sloj1">
-<svg viewBox="0 0 400 300">
-<g fill="none" stroke="#222"
-stroke-width="5">
-<rect x="25" y="25"
-width="350" height="250"/>
-<path d="M190 25 V135"/>
-<path d="M25 135 H190"/>
-<path d="M190 165 V275"/>
-<path d="M190 135 H375"/>
-</g>
-<g font-size="15" fill="#555"
-text-anchor="middle">
-<text x="100" y="80">SOBA</text>
-<text x="280" y="80">KUHINJA</text>
-<text x="100" y="210">KUPAONICA</text>
-<text x="280" y="210">HODNIK</text>
-</g>
-</svg>
+<div id="viewer">
+<canvas id="base"></canvas>
+<canvas id="top"></canvas>
+<canvas id="marks"></canvas>
 </div>
-
-<div class="sloj" id="sloj2">
-<svg viewBox="0 0 400 300">
-<path d="M50 245 H145 V100 H340"
-stroke="#1682df" stroke-width="7"
-fill="none"/>
-<path d="M60 55 H260 V245 H350"
-stroke="#e44848" stroke-width="6"
-fill="none"/>
-</svg>
+<p class="note">Crveni kružići označavaju moguća preklapanja tamnih linija, ne potvrđene sudare instalacija.</p>
 </div>
+</main>
 
-</div>
-</div>
+<script type="module">
+import * as pdfjs from "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs";
+pdfjs.GlobalWorkerOptions.workerSrc =
+"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs";
 
-<div class="panel">
-<h3>Upute</h3>
-<p>
-Prvi nacrt ostaje na mjestu.
-Drugi nacrt možeš pomicati prstom,
-povećavati i smanjivati.
-</p>
-<p>
-Gumb "Vrati položaj i veličinu"
-vraća drugi nacrt na početno mjesto
-i veličinu od 100%.
-</p>
-<p><small>
-Za precizno poravnanje oba nacrta
-moraju prikazivati isto područje.
-Ova verzija još ne otkriva
-automatski sudare instalacija.
-</small></p>
-</div>
+const $=id=>document.getElementById(id);
+const base=$("base"),top=$("top"),marks=$("marks");
+let ready=false;
+let dx=0,dy=0,s=1;
+let original1,original2;
 
-<script>
-const prikaz = document.getElementById("prikaz");
-const sloj1 = document.getElementById("sloj1");
-const sloj2 = document.getElementById("sloj2");
-const dat1 = document.getElementById("dat1");
-const dat2 = document.getElementById("dat2");
-const vid1 = document.getElementById("vid1");
-const vid2 = document.getElementById("vid2");
-const opacity = document.getElementById("opacity");
-const velicina = document.getElementById("velicina");
+function status(t){$("status").textContent=t}
 
-const original1 = sloj1.innerHTML;
-const original2 = sloj2.innerHTML;
-
-let url1 = null;
-let url2 = null;
-
-let pomakX = 0;
-let pomakY = 0;
-let povlacenje = false;
-let aktivniPrst = null;
-let pocX = 0;
-let pocY = 0;
-let startX = 0;
-let startY = 0;
-
-function osvjezi() {
-  sloj1.style.display =
-    vid1.checked ? "block" : "none";
-
-  sloj2.style.display =
-    vid2.checked ? "block" : "none";
-
-  sloj2.style.opacity =
-    opacity.value / 100;
-
-  const faktor = Number(velicina.value) / 100;
-
-  sloj2.style.transform =
-    "translate(" + pomakX + "px," +
-    pomakY + "px) scale(" + faktor + ")";
-
-  document.getElementById("postotak")
-    .textContent = opacity.value + "%";
-
-  document.getElementById("velicinaTekst")
-    .textContent = velicina.value + "%";
+async function renderPDF(file,pageNumber){
+ const bytes=await file.arrayBuffer();
+ const pdf=await pdfjs.getDocument({data:bytes}).promise;
+ if(pageNumber>pdf.numPages)throw Error("PDF nema tu stranicu.");
+ const page=await pdf.getPage(pageNumber);
+ const vp=page.getViewport({scale:1.4});
+ const c=document.createElement("canvas");
+ c.width=Math.ceil(vp.width);
+ c.height=Math.ceil(vp.height);
+ await page.render({
+  canvasContext:c.getContext("2d"),
+  viewport:vp
+ }).promise;
+ return c;
 }
 
-function vratiPolozaj() {
-  pomakX = 0;
-  pomakY = 0;
-  velicina.value = 100;
-  osvjezi();
+function update(){
+ if(!ready)return;
+ s=Number($("scale").value)/100;
+ dx=Number($("x").value);
+ dy=Number($("y").value);
+ top.style.opacity=Number($("opacity").value)/100;
+ top.style.transform=`translate(${dx}px,${dy}px) scale(${s})`;
+ marks.getContext("2d").clearRect(0,0,marks.width,marks.height);
 }
 
-function ucitaj(file, broj) {
-  if (!file) return;
-
-  const dozvoljeno = [
-    "image/png",
-    "image/jpeg",
-    "image/webp"
-  ];
-
-  if (!dozvoljeno.includes(file.type)) {
-    alert("Odaberi JPG, PNG ili WebP sliku.");
-    return;
+$("load").onclick=async()=>{
+ const f1=$("file1").files[0],f2=$("file2").files[0];
+ if(!f1||!f2){status("Odaberi oba PDF-a.");return}
+ ready=false;
+ status("Učitavam PDF nacrte...");
+ try{
+  original1=await renderPDF(f1,Number($("page1").value));
+  original2=await renderPDF(f2,Number($("page2").value));
+  const w=original1.width,h=original1.height;
+  const viewer=$("viewer");
+  const fit=Math.min(viewer.clientWidth/w,600/h);
+  viewer.style.height=Math.round(h*fit)+"px";
+  for(const c of [base,top,marks]){
+   c.width=Math.round(w*fit);
+   c.height=Math.round(h*fit);
+   c.style.width=c.width+"px";
+   c.style.height=c.height+"px";
   }
+  base.getContext("2d").drawImage(original1,0,0,base.width,base.height);
+  top.getContext("2d").drawImage(original2,0,0,top.width,top.height);
+  $("reset").click();
+  ready=true;update();
+  status("Oba PDF nacrta su učitana.");
+ }catch(e){status("Greška: "+e.message)}
+};
 
-  const url = URL.createObjectURL(file);
-  const img = document.createElement("img");
-  img.src = url;
-  img.alt = "Učitani nacrt";
+$("reset").onclick=()=>{
+ $("scale").value=100;
+ $("x").value=0;
+ $("y").value=0;
+ $("opacity").value=55;
+ update();
+};
+["opacity","scale","x","y"].forEach(id=>$(id).oninput=update);
 
-  if (broj === 1) {
-    if (url1) URL.revokeObjectURL(url1);
-    url1 = url;
-    sloj1.replaceChildren(img);
-  } else {
-    if (url2) URL.revokeObjectURL(url2);
-    url2 = url;
-    sloj2.replaceChildren(img);
+let start=null;
+$("viewer").addEventListener("pointerdown",e=>{
+ if(!ready)return;
+ start={x:e.clientX,y:e.clientY,dx,dy};
+ $("viewer").setPointerCapture(e.pointerId);
+});
+$("viewer").addEventListener("pointermove",e=>{
+ if(!start)return;
+ const factor=base.width/$("viewer").clientWidth;
+ $("x").value=Math.max(-300,Math.min(300,start.dx+(e.clientX-start.x)*factor));
+ $("y").value=Math.max(-300,Math.min(300,start.dy+(e.clientY-start.y)*factor));
+ update();
+});
+$("viewer").addEventListener("pointerup",()=>start=null);
+$("viewer").addEventListener("pointercancel",()=>start=null);
+
+$("clear").onclick=()=>{
+ marks.getContext("2d").clearRect(0,0,marks.width,marks.height);
+ status("Oznake uklonjene.");
+};
+
+$("check").onclick=()=>{
+ if(!ready){status("Najprije učitaj PDF-ove.");return}
+ status("Tražim moguća preklapanja...");
+ const w=base.width,h=base.height;
+ const a=base.getContext("2d").getImageData(0,0,w,h).data;
+ const temp=document.createElement("canvas");
+ temp.width=w;temp.height=h;
+ const ctx=temp.getContext("2d");
+ ctx.translate(dx,dy);ctx.scale(s,s);
+ ctx.drawImage(top,0,0);
+ const b=ctx.getImageData(0,0,w,h).data;
+ const out=marks.getContext("2d");
+ out.clearRect(0,0,w,h);
+ let count=0;
+ const step=12;
+ for(let y=step;y<h-step;y+=step){
+  for(let x=step;x<w-step;x+=step){
+   let hits=0;
+   for(let yy=-3;yy<=3;yy++){
+    for(let xx=-3;xx<=3;xx++){
+     const i=((y+yy)*w+x+xx)*4;
+     const darkA=(a[i]+a[i+1]+a[i+2])<420;
+     const darkB=(b[i]+b[i+1]+b[i+2])<420 && b[i+3]>100;
+     if(darkA&&darkB)hits++;
+    }
+   }
+   if(hits>=5){
+    out.beginPath();
+    out.arc(x,y,7,0,Math.PI*2);
+    out.strokeStyle="red";
+    out.lineWidth=2;
+    out.stroke();
+    count++;
+   }
   }
-
-  vratiPolozaj();
-}
-
-dat1.addEventListener("change", () => {
-  if (dat1.files.length) {
-    ucitaj(dat1.files[0], 1);
-  }
-});
-
-dat2.addEventListener("change", () => {
-  if (dat2.files.length) {
-    ucitaj(dat2.files[0], 2);
-  }
-});
-
-prikaz.addEventListener("pointerdown", e => {
-  if (!vid2.checked || povlacenje) return;
-
-  povlacenje = true;
-  aktivniPrst = e.pointerId;
-  pocX = e.clientX;
-  pocY = e.clientY;
-  startX = pomakX;
-  startY = pomakY;
-
-  prikaz.setPointerCapture(e.pointerId);
-});
-
-prikaz.addEventListener("pointermove", e => {
-  if (!povlacenje ||
-      e.pointerId !== aktivniPrst) return;
-
-  pomakX = startX + e.clientX - pocX;
-  pomakY = startY + e.clientY - pocY;
-
-  osvjezi();
-});
-
-function zavrsiPovlacenje(e) {
-  if (e.pointerId !== aktivniPrst) return;
-  povlacenje = false;
-  aktivniPrst = null;
-}
-
-prikaz.addEventListener(
-  "pointerup", zavrsiPovlacenje
-);
-prikaz.addEventListener(
-  "pointercancel", zavrsiPovlacenje
-);
-
-vid1.addEventListener("change", osvjezi);
-vid2.addEventListener("change", osvjezi);
-opacity.addEventListener("input", osvjezi);
-velicina.addEventListener("input", osvjezi);
-
-document.getElementById("resetPolozaj")
-.addEventListener("click", vratiPolozaj);
-
-document.getElementById("reset")
-.addEventListener("click", () => {
-  if (url1) URL.revokeObjectURL(url1);
-  if (url2) URL.revokeObjectURL(url2);
-
-  url1 = null;
-  url2 = null;
-
-  sloj1.innerHTML = original1;
-  sloj2.innerHTML = original2;
-
-  dat1.value = "";
-  dat2.value = "";
-
-  vid1.checked = true;
-  vid2.checked = true;
-  opacity.value = 60;
-
-  vratiPolozaj();
-});
-
-osvjezi();
+ }
+ status("Označeno "+count+" područja mogućeg preklapanja. Provjeri ih ručno.");
+};
 </script>
-
 </body>
 </html>
